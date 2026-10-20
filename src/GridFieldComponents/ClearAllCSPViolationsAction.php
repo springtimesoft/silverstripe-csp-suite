@@ -97,7 +97,7 @@ class ClearAllCSPViolationsAction extends AbstractGridFieldComponent implements 
      */
     public function handleAction(GridField $gridField, $actionName, $arguments, $data)
     {
-        if ('clear' === $actionName) {
+        if ($actionName === 'clear') {
             $this->handleClear();
         }
     }

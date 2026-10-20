@@ -15,19 +15,19 @@ class CorePolicy extends Basic
     {
         $cspMode = SiteConfig::current_site_config()->CSPReportingOnly;
 
-        if (CSPSiteConfigExtension::CSP_DISABLE === $cspMode) {
+        if ($cspMode === CSPSiteConfigExtension::CSP_DISABLE) {
             return;
         }
 
         parent::configure();
 
         // Don't proceed with reporting configuration if disabled
-        if (CSPSiteConfigExtension::CSP_WITHOUT_REPORTING === $cspMode) {
+        if ($cspMode === CSPSiteConfigExtension::CSP_WITHOUT_REPORTING) {
             return;
         }
 
         // Set report-only flag if configured
-        if (CSPSiteConfigExtension::CSP_REPORTING_ONLY === $cspMode) {
+        if ($cspMode === CSPSiteConfigExtension::CSP_REPORTING_ONLY) {
             $this->reportOnly();
         }
 
@@ -40,12 +40,12 @@ class CorePolicy extends Basic
         $url = $request->getURL();
 
         // CSP for CMS routes is handled by CSP module
-        if (0 === strpos($url, 'admin') || 0 === strpos($url, 'Security')) {
+        if (strpos($url, 'admin') === 0 || strpos($url, 'Security') === 0) {
             return false;
         }
 
         $cspMode = SiteConfig::current_site_config()->CSPReportingOnly;
 
-        return CSPSiteConfigExtension::CSP_DISABLE !== $cspMode;
+        return $cspMode !== CSPSiteConfigExtension::CSP_DISABLE;
     }
 }

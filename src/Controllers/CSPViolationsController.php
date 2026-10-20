@@ -67,7 +67,7 @@ class CSPViolationsController extends Controller
             // This report was sent as a result of the "report-to" directive. (CSP Level 3+)
             // There may be multiple reports in the one request.
             foreach ($json as $reportWrapper) {
-                if ('csp-violation' == $reportWrapper['type']) {
+                if ($reportWrapper['type'] === 'csp-violation') {
                     $report = $reportWrapper['body'];
 
                     // 'age' is the number of milliseconds since the report was generated.
@@ -95,7 +95,7 @@ class CSPViolationsController extends Controller
         ++$violation->Violations;
         $reportTime = $this->getDataForAttribute($cspReport, self::REPORT_TIME);
 
-        if (null === $violation->{self::REPORT_TIME} || $violation->{self::REPORT_TIME} < $reportTime) {
+        if ($violation->{self::REPORT_TIME} === null || $violation->{self::REPORT_TIME} < $reportTime) {
             $violation->{self::REPORT_TIME} = $reportTime;
         }
 
@@ -192,7 +192,7 @@ class CSPViolationsController extends Controller
         }
 
         // CSP Level 2 (legacy)
-        if ('report-uri' === $cspReport[self::REPORT_DIRECTIVE]) {
+        if ($cspReport[self::REPORT_DIRECTIVE] === 'report-uri') {
             switch ($attribute) {
                 case self::REPORT_TIME:
                     return $this->normaliseDateTime($cspReport[self::REPORT_TIME]);
@@ -276,12 +276,12 @@ class CSPViolationsController extends Controller
         $origin = $request->getHeader('origin');
 
         // The origin header may not be set for report-to requests, so null must be considered sameorigin.
-        if (null === $origin) {
+        if ($origin === null) {
             return true;
         }
 
         // If not using report-to, or the origin header is set, only allow same origin requests.
-        return $origin == Director::protocolAndHost();
+        return $origin === Director::protocolAndHost();
     }
 
     /**
