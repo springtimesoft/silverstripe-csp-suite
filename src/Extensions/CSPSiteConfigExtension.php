@@ -2,9 +2,9 @@
 
 namespace Springtimesoft\CSPSuite\Extensions;
 
+use SilverStripe\Core\Extension;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\OptionsetField;
-use SilverStripe\ORM\DataExtension;
 use SilverStripe\Security\Permission;
 use SilverStripe\Security\PermissionProvider;
 
@@ -12,7 +12,7 @@ use SilverStripe\Security\PermissionProvider;
  * Exposes settings for configuring the CSP mode within the CMS. Field is based on
  * the signifynz/silverstripe-security-headers module for backwards compatibility.
  */
-class CSPSiteConfigExtension extends DataExtension implements PermissionProvider
+class CSPSiteConfigExtension extends Extension implements PermissionProvider
 {
     public const ADMINISTER_CSP_PERMISSION = 'ADMINISTER_CSP';
 
