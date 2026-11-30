@@ -2,7 +2,7 @@
 
 namespace Springtimesoft\CSPSuite\Requirements;
 
-use Silverstripe\CSP\NonceGenerator;
+use Silverstripe\CSP\Nonce\NonceGenerator;
 use Silverstripe\CSP\Requirements\CSPBackend as BaseCSPBackend;
 use SilverStripe\Dev\Deprecation;
 use SilverStripe\View\HTML;
@@ -13,14 +13,48 @@ use SilverStripe\View\HTML;
  * scripts and styles. This is particularly relevant when using strict-dynamic, which requires _all_ scripts to be
  * covered by a nonce.
  *
+ * includeInHTML() is a copy of silverstripeltd/silverstripe-csp 3.1.1's version. The only differences are the
+ * `CSP SUITE` comments, which add a nonce to `<script src>` and `<link>` tags.
+ *
  * @see \Silverstripe\CSP\Requirements\CSPBackend
  */
 class CSPBackend extends BaseCSPBackend
 {
     /**
+     * Attributes given to customScriptWithAttributes(), keyed like the custom scripts.
+     * Both Requirements_Backend and the parent CSPBackend keep their copies private, so we track our own.
+     */
+    private array $customScriptTagAttributes = [];
+
+    /**
+     * @inheritDoc
+     */
+    public function customScript($script, $uniquenessID = null)
+    {
+        if ($uniquenessID) {
+            unset($this->customScriptTagAttributes[$uniquenessID]);
+        }
+        parent::customScript($script, $uniquenessID);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function customScriptWithAttributes(
+        string $script,
+        array $attributes = [],
+        string|int|null $uniquenessID = null
+    ) {
+        parent::customScriptWithAttributes($script, $attributes, $uniquenessID);
+        $key = $uniquenessID ?: array_key_last($this->customScript);
+        $this->customScriptTagAttributes[$key] = $attributes;
+    }
+
+    /**
      * Good old monolithic functions...
      * EDITED: A comment should sit above anything changed mentioning what changed and why
      *         it will start with `EDITED`
+     * CSP SUITE: Changes made by this module on top of silverstripe-csp's version start with `CSP SUITE`
      *
      * @inheritDoc
      */
@@ -52,7 +86,7 @@ class CSPBackend extends BaseCSPBackend
             $htmlAttributes = [
                 'type' => isset($attributes['type']) ? $attributes['type'] : "application/javascript",
                 'src' => $this->pathForFile($file),
-                // EDITED: We added in the nonce here (CSP Suite enhancement)
+                // CSP SUITE: We added in the nonce here
                 'nonce' => NonceGenerator::get(),
             ];
             if (!empty($attributes['async'])) {
@@ -72,18 +106,24 @@ class CSPBackend extends BaseCSPBackend
         }
 
         // Add all inline JavaScript *after* including external files they might rely on
-        foreach ($this->getCustomScripts() as $script) {
+        foreach ($this->getCustomScriptsWithNonce() as $key => $script) {
             $src = $script['src'];
+            /**
+             * EDITED: We added in the nonce here, on top of the attributes given to
+             *         customScriptWithAttributes(), with a default type
+             *         @see CSPBackend::getCustomScriptsWithNonce
+             */
+            $htmlAttributes = array_merge(
+                ['type' => 'application/javascript'],
+                $this->customScriptTagAttributes[$key] ?? []
+            );
+            $htmlAttributes['nonce'] = $script['nonce'];
             $jsRequirements .= HTML::createTag(
                 'script',
-                // EDITED: We added in the nonce here
-                [
-                    'type' => 'application/javascript',
-                    'nonce' => $script['nonce'],
-                ],
+                $htmlAttributes,
                 /**
                  * EDITED: We added in the script src here (was just `$script` before)
-                 *         @see CSPBackend::getCustomScripts
+                 *         @see CSPBackend::getCustomScriptsWithNonce
                  */
                 "//<![CDATA[\n{$src}\n//]]>"
             );
@@ -96,7 +136,7 @@ class CSPBackend extends BaseCSPBackend
                 'rel' => 'stylesheet',
                 'type' => 'text/css',
                 'href' => $this->pathForFile($file),
-                // EDITED: We added in the nonce here (CSP Suite enhancement)
+                // CSP SUITE: We added in the nonce here
                 'nonce' => NonceGenerator::get(),
             ];
             if (!empty($params['media'])) {
@@ -113,10 +153,10 @@ class CSPBackend extends BaseCSPBackend
         }
 
         // Literal custom CSS content
-        foreach ($this->getCustomCSS() as $css) {
+        foreach ($this->getCustomCSSWithNonce() as $css) {
             /**
              * EDITED: We added in the script src (was just `$css` before) and nonce
-             *         @see CSPBackend::getCustomCSS
+             *         @see CSPBackend::getCustomCSSWithNonce
              */
             $requirements .= HTML::createTag(
                 'style',
